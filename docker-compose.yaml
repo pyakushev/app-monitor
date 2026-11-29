@@ -1,0 +1,50 @@
+services:
+  webapp:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports: 
+      - 8000:8000
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthy', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: prometheus
+    ports:
+      - 9090:9090
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yaml'
+      - '--storage.tsdb.path=/prometheus'
+    depends_on:
+      webapp:
+        condition: service_healthy
+    restart: unless-stopped
+
+    volumes:
+      - ./prometheus:/etc/prometheus
+      - prom-data:/prometheus
+  grafana:
+    image: grafana/grafana:13.1
+    ports:
+      - 3000:3000
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_USER}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
+    depends_on:
+      prometheus:
+        condition: service_started  # todo add healthcheck to prometheus 
+    restart: unless-stopped
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning/
+      - grafana-data:/var/lib/grafana
+volumes:
+  prom-data:
+  grafana-data:
