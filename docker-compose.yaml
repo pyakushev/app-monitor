@@ -23,6 +23,7 @@ services:
     command:
       - '--config.file=/etc/prometheus/prometheus.yaml'
       - '--storage.tsdb.path=/prometheus'
+      - '--web.enable-lifecycle'
     depends_on:
       webapp:
         condition: service_healthy
@@ -45,6 +46,21 @@ services:
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning/
       - grafana-data:/var/lib/grafana
+  loadgen:
+    build: ./loadgen
+    init: true
+    restart: unless-stopped
+    environment:
+      - LOADGEN_RPS=${LOADGEN_RPS:-5}
+      - LOADGEN_URL=${LOADGEN_URL:-http://webapp:8000}
+      - LOADGEN_PATHS=${LOADGEN_PATHS:-/healthy,/flaky}
+      - LOADGEN_WEIGHTS=${LOADGEN_WEIGHTS:-1,9}
+      - LOADGEN_TIMEOUT=${LOADGEN_TIMEOUT:-10}
+      - LOADGEN_SHUTDOWN_TIMEOUT=${LOADGEN_SHUTDOWN_TIMEOUT:-5}
+    depends_on:
+      webapp:
+        condition: service_healthy
+    profiles: ["load"]
 volumes:
   prom-data:
   grafana-data:
