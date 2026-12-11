@@ -5,7 +5,12 @@ from typing import Callable
 from random import uniform
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
+from prometheus_client import (
+    Counter,
+    Histogram,
+    generate_latest,
+    CONTENT_TYPE_LATEST,
+)
 
 
 FLAKY_PROB_DELAY = 0.15
@@ -14,12 +19,16 @@ MIN_DELAY_MS = 1000
 MAX_DELAY_MS = 2000
 
 app = FastAPI(title="Sample app", version="1.0.0")
-http_requests_total = Counter("http_requests_total", "Получено HTTP запросов", ["method", "status", "path"])
+http_requests_total = Counter(
+    "http_requests_total",
+    "Получено HTTP запросов",
+    ["method", "status", "path"],
+)
 http_request_duration_seconds = Histogram(
-    "http_request_duration_seconds", 
+    "http_request_duration_seconds",
     "Время ответа",
     ["method", "path"],
-    buckets=[0.005, 0.01, 0.1, 0.5, 1, 1.25, 1.5, 1.75, 2, 5]    
+    buckets=[0.005, 0.01, 0.1, 0.5, 1, 1.25, 1.5, 1.75, 2, 5],
 )
 
 
@@ -39,7 +48,7 @@ async def flaky():
         delay_seconds = uniform(MIN_DELAY_MS / 1000, MAX_DELAY_MS / 1000)
         await asyncio.sleep(delay_seconds)
     return {"status": "ok"}
-    
+
 
 @app.middleware("http")
 async def prometheus_middleware(request: Request, call_next: Callable):
@@ -52,10 +61,16 @@ async def prometheus_middleware(request: Request, call_next: Callable):
         duration = time.perf_counter() - start
         route = request.scope.get("route")
         path = route.path if route else "unmatched"
-        http_request_duration_seconds.labels(method=request.method, path=path).observe(duration)
-        http_requests_total.labels(method=request.method, path=path, status=status).inc()
+        http_request_duration_seconds.labels(
+            method=request.method,
+            path=path,
+        ).observe(duration)
+        http_requests_total.labels(
+            method=request.method,
+            path=path,
+            status=status,
+        ).inc()
     return response
-
 
 
 @app.get(path="/metrics")
