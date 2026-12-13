@@ -1,6 +1,8 @@
 import asyncio
+import os
 import time
 
+from contextlib import asynccontextmanager
 from typing import Callable
 from random import uniform
 
@@ -13,12 +15,28 @@ from prometheus_client import (
 )
 
 
-FLAKY_PROB_DELAY = 0.15
-FLAKY_PROB_500 = 0.1
-MIN_DELAY_MS = 1000
-MAX_DELAY_MS = 2000
+FLAKY_PROB_DELAY = float(os.getenv("WEBAPP_FLAKY_PROB_DELAY") or 0.15)
+FLAKY_PROB_500 = float(os.getenv("WEBAPP_FLAKY_PROB_500") or 0.1)
+MIN_DELAY_MS = int(os.getenv("WEBAPP_MIN_DELAY_MS") or 1000)
+MAX_DELAY_MS = int(os.getenv("WEBAPP_MAX_DELAY_MS") or 2000)
 
-app = FastAPI(title="Sample app", version="1.0.0")
+
+def validate_env():
+    if not 0.0 <= FLAKY_PROB_DELAY <= 1.0:
+        raise ValueError("Invalid FLAKY_PROB_DELAY")
+    if not 0.0 <= FLAKY_PROB_500 <= 1.0:
+        raise ValueError("Invalid FLAKY_PROB_500")
+    if not 0 <= MIN_DELAY_MS <= MAX_DELAY_MS:
+        raise ValueError("MIN_DELAY_MS > MAX_DELAY_MS")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    validate_env()
+    yield
+
+
+app = FastAPI(title="Sample app", version="1.0.0", lifespan=lifespan)
 http_requests_total = Counter(
     "http_requests_total",
     "Получено HTTP запросов",

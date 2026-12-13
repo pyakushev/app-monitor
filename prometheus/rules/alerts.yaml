@@ -1,0 +1,27 @@
+groups:
+  - name: service_alerts
+    rules:
+      - alert: InstanceDown
+        expr: up{job="webapp"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Instance {{ $labels.instance }} is down"
+          description: "Service {{ $labels.instance }} is unavailable."
+      - alert: P95TooHigh
+        expr: histogram_quantile(0.95, sum by (path, le) (rate(http_request_duration_seconds_bucket{path!~"/metrics|/healthy"}[1m]))) >= 1.8
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High p95 latency for {{ $labels.path }} (>1.8s)"
+          description: "p95 exceeded 1.8s for {{ $labels.path }} over the last minute"
+      - alert: ErrorRateTooHigh
+        expr: sum(rate(http_requests_total{status=~"5..", path!~"/metrics|/healthy"}[1m])) / sum(rate(http_requests_total{path!~"/metrics|/healthy"}[1m])) >= 0.2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate (>20%)"
+          description: "Error rate exceeded 20% over the last minute"

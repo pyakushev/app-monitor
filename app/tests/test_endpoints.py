@@ -136,3 +136,32 @@ def test_404():
     assert "http_requests_total" in content
 
     assert get_counter(content, "http_requests_total", "GET", "/does-not-exist", "404") is None
+
+
+def test_middleware_handles_exceptions(monkeypatch: MonkeyPatch):
+    def raise_exception(*args, **kwargs):
+        raise RuntimeError("Hello, world!")
+
+    monkeypatch.setattr("app.main.uniform", raise_exception)
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        response = client.get("/metrics")
+        assert response.status_code == 200
+        assert response.headers["Content-Type"] == CONTENT_TYPE_LATEST
+        content = response.text
+        init_value = get_counter(content, "http_requests_total", "GET", "/flaky", "500")
+        if init_value is None:
+            init_value = 0
+
+        response = client.get('/flaky')
+        assert response.status_code == 500
+
+        response = client.get("/metrics")
+        assert response.status_code == 200
+        assert response.headers["Content-Type"] == CONTENT_TYPE_LATEST
+        content = response.text
+        assert "http_requests_total" in content
+
+        value = get_counter(content, "http_requests_total", "GET", "/flaky", "500")
+        assert value is not None
+        assert value - init_value == 1
