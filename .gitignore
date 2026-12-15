@@ -1,3 +1,7 @@
 .venv/
 __pycache__/
+.jenkins/
+workspace/
+*.log
+
 .env
