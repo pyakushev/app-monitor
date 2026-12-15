@@ -5,12 +5,12 @@ metrics collection, dashboards, alerting, and synthetic load generation
 
 ## Stack
 
-- **app** — FastAPI service exposing Prometheus metrics
-- **loadgen** — synthetic traffic generator (profile `load`)
-- **prometheus** — scraping and alert rules
-- **alertmanager** — routing and deduplication
-- **notifier** — webhook receiver that logs incoming alerts
-- **grafana** — dashboards, auto-provisioned from `grafana/provisioning/`
+- **app** - FastAPI service exposing Prometheus metrics
+- **loadgen** - synthetic traffic generator (profile `load`)
+- **prometheus** - scraping and alert rules
+- **alertmanager** - routing and deduplication
+- **notifier** - webhook receiver that logs incoming alerts
+- **grafana** - dashboards, auto-provisioned from `grafana/provisioning/`
 
 ## Quick start
 
@@ -77,5 +77,5 @@ Both GitHub CI and Jenkins pipelines run the same three stages via `scripts/chec
 | `test`   | unit + integration tests  |
 | `build`  | container image build     |
 
-- **Jenkins** — `Jenkinsfile` (branch `main`)
-- **GitHub Actions** — `.github/workflows/`
+- **Jenkins** - `Jenkinsfile` (branch `main`)
+- **GitHub Actions** - `.github/workflows/`
